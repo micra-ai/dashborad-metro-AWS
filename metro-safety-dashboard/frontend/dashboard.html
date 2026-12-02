@@ -5,6 +5,42 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Metro L9 · Control operacional</title>
   <link rel="stylesheet" href="css/linea9.css?v=4">
+
+
+<style id="lora-panel-style">
+
+.lora-panel { margin-bottom:24px; padding:24px; }
+
+.lora-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+
+.lora-heading h2 { margin:8px 0 0; font-size:20px; }
+
+.lora-tag { padding:7px 12px; border:1px solid #46515a; border-radius:20px; color:#cbd5df; font-size:12px; }
+
+#lora-poll-state { color:#a8b3bd; font-size:12px; margin:16px 0; }
+
+.lora-status-box { padding:16px; background:#11171b; border:1px solid #303a42; border-left:3px solid #ff721c; border-radius:10px; }
+
+#lora-camera-status { margin:0; line-height:1.8; font-size:14px; overflow-wrap:anywhere; }
+
+.lora-details { margin-top:12px; border-top:1px solid #303a42; padding-top:12px; }
+
+.lora-details summary { cursor:pointer; color:#cbd5df; font-size:13px; padding:6px 0; }
+
+.lora-details summary:focus-visible { outline:2px solid #ff721c; outline-offset:4px; }
+
+#lora-event-list { max-height:180px; overflow:auto; margin-top:10px; }
+
+#lora-event-list p { font-size:12px; color:#a8b3bd; padding:8px 0; margin:0; border-bottom:1px solid #252e35; }
+
+#lora-payload { white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; background:#0d1216; padding:16px; border-radius:8px; font-size:12px; line-height:1.6; }
+
+@media(max-width:600px) { .lora-panel { padding:16px; } }
+
+</style>
+
+
+  <link rel="stylesheet" href="css/linea9-sensores.css?v=1">
 </head>
 
 <body>
@@ -34,7 +70,7 @@
 
     <button data-view="cycle">
       <i>◷</i>
-      <span>Ciclo de excavación</span>
+      <span>Actividades del túnel</span>
     </button>
 
     <button data-view="epp">
@@ -103,29 +139,29 @@
     <article>
       <span class="kpi-icon amber">◷</span>
       <div>
-        <label>Hito en ejecución</label>
-        <strong class="small" id="sum-stage">
+        <label>Última actividad reportada</label>
+        <strong class="small" id="summary-activity-name">
           Sin ciclo activo
         </strong>
-        <small id="sum-stage-time">—</small>
+        <small id="summary-activity-time">—</small>
       </div>
     </article>
 
     <article>
       <span class="kpi-icon blue">↻</span>
       <div>
-        <label>Duración del ciclo</label>
-        <strong id="sum-duration">—</strong>
-        <small>Tiempo transcurrido</small>
+        <label>Duración estimada</label>
+        <strong id="summary-activity-duration">—</strong>
+        <small>Hasta cambio o última detección</small>
       </div>
     </article>
 
     <article>
       <span class="kpi-icon orange">↗</span>
       <div>
-        <label>Avance registrado</label>
-        <strong id="sum-advance">—</strong>
-        <small>Acumulado del túnel</small>
+        <label>Tramos del día</label>
+        <strong id="summary-activity-count">—</strong>
+        <small>Actividades consecutivas</small>
       </div>
     </article>
 
@@ -145,6 +181,24 @@
   <!-- BLOQUE PRINCIPAL -->
   <!-- =================================================== -->
 
+  <section class="panel sensors-panel" aria-labelledby="sensors-title">
+    <h2 id="sensors-title">Sensores ambientales</h2>
+    <div class="sensor-grid">
+      <article class="sensor-card" data-sensor="interior">
+        <h3>Interior del túnel</h3>
+        <p class="sensor-status" role="status">Consultando…</p>
+        <dl class="sensor-values" hidden></dl>
+        <small class="sensor-time" hidden></small>
+      </article>
+      <article class="sensor-card" data-sensor="exterior">
+        <h3>Exterior</h3>
+        <p class="sensor-status" role="status">Consultando…</p>
+        <dl class="sensor-values" hidden></dl>
+        <small class="sensor-time" hidden></small>
+      </article>
+    </div>
+  </section>
+
   <div class="operations-grid">
 
     <!-- CICLO DE EXCAVACIÓN -->
@@ -154,24 +208,20 @@
       <div class="panel-head">
 
         <div>
-          <span class="eyebrow">
-            DATOS DEL CICLO
-          </span>
+          <span class="eyebrow">ACTIVIDADES DEL DÍA</span>
 
-          <h2 id="cycle-name">
+          <h2 id="summary-activity-heading">
             Ciclo activo
           </h2>
         </div>
 
-        <span class="lora-tag">
-          ORIGEN POR VALIDAR
-        </span>
+        <span class="lora-tag">OBSERVACIONES LORA</span>
 
       </div>
 
 
       <p
-        id="cycle-meta"
+        id="summary-activity-meta"
         class="panel-meta"
       >
         Esperando inicio de ciclo
@@ -179,7 +229,7 @@
 
 
       <div
-        id="stage-list"
+        id="summary-activity-list"
         class="stages"
       >
 
@@ -299,7 +349,7 @@
 
   <div class="lower-grid">
 
-    <article class="panel">
+    <article hidden style="display:none!important" class="panel">
 
       <div class="panel-head">
 
@@ -409,7 +459,7 @@
 
   </div>
 
-</section>
+<div hidden style="display:none!important" aria-hidden="true"><div id="sum-stage"></div><div id="sum-stage-time"></div><div id="sum-duration"></div><div id="sum-advance"></div><div id="cycle-name"></div><div id="cycle-meta"></div><div id="stage-list"></div></div></section>
 
 
 <!-- ===================================================== -->
@@ -551,14 +601,58 @@
 <!-- CICLO -->
 <!-- ===================================================== -->
 
-<section id="cycle" class="view">
-  <article class="panel" style="margin-bottom:20px;padding:20px">
-    <h2>Mensajes recibidos por LoRa</h2>
-    <p id="lora-poll-state" role="status" aria-live="polite">Consultando al backend…</p>
+<section id="cycle" class="view"><div hidden style="display:none!important" aria-hidden="true">
+  
+
+<article class="panel lora-panel">
+
+  <div class="lora-heading">
+
+    <div>
+
+      <span class="eyebrow">TELEMETRÍA DEL TÚNEL</span>
+
+      <h2>Estado reportado por LoRa</h2>
+
+    </div>
+
+    <span class="lora-tag">LoRaWAN</span>
+
+  </div>
+
+
+
+  <p id="lora-poll-state" role="status" aria-live="polite">Consultando al backend…</p>
+
+  <div class="lora-status-box">
+
     <p id="lora-camera-status">Sin estado de cámara recibido</p>
-    <pre id="lora-payload" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto">Esperando mensajes</pre>
+
+  </div>
+
+
+
+  <details class="lora-details">
+
+    <summary>Ver mensajes recientes</summary>
+
     <div id="lora-event-list"></div>
-  </article>
+
+  </details>
+
+
+
+  <details class="lora-details">
+
+    <summary>Ver detalles técnicos del último mensaje</summary>
+
+    <pre id="lora-payload">Esperando mensajes</pre>
+
+  </details>
+
+</article>
+
+
 
   <div class="section-title">
 
@@ -569,7 +663,7 @@
       </span>
 
       <h2>
-        Ciclo de excavación
+        Actividades del túnel
       </h2>
 
       <p>
@@ -680,6 +774,70 @@
     </table>
 
   </article>
+
+</div>
+
+<div id="activity-monitor">
+
+  <header class="section-header">
+
+    <div>
+
+      <span class="eyebrow">OPERACIÓN DEL TÚNEL</span>
+
+      <h2>Actividades detectadas</h2>
+
+      <p>Estado reportado e historial de observaciones LoRa.</p>
+
+    </div>
+
+  </header>
+
+  <article class="panel" style="padding:24px;margin-bottom:20px">
+
+    <p id="activity-query" role="status">Consultando…</p>
+
+    <h3>Última actividad reportada</h3>
+
+    <strong id="activity-latest" style="font-size:28px">—</strong>
+
+    <p id="activity-observed-at">—</p>
+
+    <p id="activity-duration">Duración real: sin confirmar.</p>
+
+    <p id="activity-camera">—</p>
+
+  </article>
+
+  <article class="panel table-wrap" style="padding:20px;overflow:auto">
+
+    <h3>Historial de observaciones</h3>
+
+    <p>Se consultan los últimos 20 mensajes. No representan un historial completo.</p>
+
+    <table style="width:100%">
+
+      <thead><tr>
+
+        <th>ACTIVIDAD</th><th>DISPOSITIVO</th>
+
+        <th>FECHA Y HORA · CHILE</th><th>DURACIÓN REAL</th>
+
+      </tr></thead>
+
+      <tbody id="activity-rows"></tbody>
+
+    </table>
+
+    <p>Un heartbeat confirma lo reportado en ese instante.
+
+    Los reintentos pueden repetir una observación; el tiempo entre mensajes
+
+    no demuestra actividad continua.</p>
+
+  </article>
+
+</div>
 
 </section>
 
@@ -794,6 +952,8 @@
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/linea9_dashboard.js?v=history-20261019"></script>
+<script src="js/tunnel_activities.js?v=20261028-192350-756545"></script>
 
+<script src="js/linea9_sensors.js?v=6"></script>
 </body>
 </html>
