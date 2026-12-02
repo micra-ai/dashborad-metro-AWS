@@ -1,6 +1,7 @@
 import hmac
 from typing import Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from app.auth.routes import get_current_user
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database.session import get_db
@@ -49,6 +50,7 @@ def interior(payload: InteriorReading, response: Response, db: Session = Depends
     return ingest_reading(payload, "interior", db, response)
 
 
+@router.get("/dashboard/readings", dependencies=[Depends(get_current_user)])
 @router.get("/readings", dependencies=[Depends(verify_sensor_token)])
 def readings(location: Optional[str] = Query(None, pattern="^(interior|exterior)$"),
              device_id: Optional[str] = None, limit: int = Query(100, ge=1, le=1000),
